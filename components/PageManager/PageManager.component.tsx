@@ -3,7 +3,7 @@ import { DeleteBtn } from "@core/components/DeleteBtn";
 import { Uploader } from "@core/components/Uploader";
 import { faInfoCircle } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { Button, Card, Col, Row, Space, Typography } from "antd";
+import { Button, Card, Col, Row, Space, Tag, Typography } from "antd";
 import dayjs from "dayjs";
 import { useNavigate } from "react-router";
 import { prop, sort } from "ts-functional";
@@ -14,6 +14,18 @@ import { overridable } from "@core/lib/overridable";
 import { DndContext, closestCenter, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { SortableContext, rectSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+
+const getPageStatusTag = (page: IComicPage) => {
+    if (page.enabled && page.postDate) {
+        const postDateStr = page.postDate.toString().split("T")[0];
+        const isFuture = dayjs(postDateStr).isAfter(dayjs(), "day");
+        if (isFuture) {
+            return <Tag color="yellow" style={{ marginRight: 0 }}>Scheduled</Tag>;
+        }
+        return <Tag color="green" style={{ marginRight: 0 }}>Released</Tag>;
+    }
+    return <Tag color="red" style={{ marginRight: 0 }}>Disabled</Tag>;
+};
 
 const SortablePageNode = ({ page, arcId, remove, classes }: any) => {
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: page.id });
@@ -30,7 +42,18 @@ const SortablePageNode = ({ page, arcId, remove, classes }: any) => {
 
     return (
         <li ref={setNodeRef} style={style} {...attributes} {...listeners}>
-            <Card className={classes.pageEditor} size="small" title={page.name || page.url}>
+            <Card
+                className={classes.pageEditor}
+                size="small"
+                title={
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {page.name || page.url}
+                        </span>
+                        {getPageStatusTag(page)}
+                    </div>
+                }
+            >
                 <div onClick={() => navigate(`/comic/arc/${arcId}/page/${page.id}`)} style={{ cursor: 'pointer' }}>
                     <ComicImage fileName={page.imageUrl || ""} />
                 </div>
